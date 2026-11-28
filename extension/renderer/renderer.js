@@ -205,6 +205,14 @@ async function makeContent(settings) {
             const uri = toUri(settings.get_string('web-uri'));
             if (!uri)
                 throw new Error('no HTML file or URL chosen yet');
+            if (GLib.getenv('DEVBAN_WEB_NO_SANDBOX') === '1') {
+                // WebKit's sandbox couldn't start on this system. Only run
+                // pages from your own disk without it, never remote ones.
+                if (!uri.startsWith('file://'))
+                    throw new Error("WebKit's sandbox doesn't work on this system, so only local HTML files can be used");
+                log("WebKit's sandbox failed to start; running this local page without it");
+                GLib.setenv('WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS', '1', true);
+            }
             const WebKit = await optionalModule('gi://WebKit?version=6.0');
             if (!WebKit)
                 throw new Error('WebKitGTK 6.0 is missing. Install it with: sudo apt install gir1.2-webkit-6.0');

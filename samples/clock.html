@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  Devban sample: a quiet typographic clock. Shows how an HTML wallpaper can be
+  useful as well as pretty. Edit freely: it's just a web page.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clock</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    display: grid; place-items: center;
+    background: radial-gradient(120% 90% at 20% 10%, #13233a 0%, #0a1020 45%, #05060a 100%);
+    color: #e9eefc; font-family: "Inter", "Cantarell", "Ubuntu", system-ui, sans-serif;
+  }
+  .wrap { text-align: center; transform: translateY(-3vh); }
+  .time { font-size: 17vw; font-weight: 200; letter-spacing: -0.04em; line-height: 1;
+          font-variant-numeric: tabular-nums; }
+  .time .sec { font-size: 0.28em; font-weight: 300; color: #6f86b8; margin-left: 0.15em;
+               vertical-align: 0.95em; }
+  .date { margin-top: 2.2vh; font-size: 1.6vw; font-weight: 400; letter-spacing: 0.35em;
+          text-transform: uppercase; color: #8fa2cc; }
+  .ring { position: fixed; width: 140vmax; height: 140vmax; border-radius: 50%;
+          border: 1px solid rgba(143, 162, 204, 0.07); left: 50%; top: 50%;
+          transform: translate(-50%, -50%); animation: spin 240s linear infinite; }
+  .ring::after { content: ""; position: absolute; width: 0.8vmax; height: 0.8vmax;
+                 border-radius: 50%; background: #2de2c5; top: -0.4vmax; left: 50%;
+                 box-shadow: 0 0 2vmax #2de2c5; }
+  @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+  body.paused .ring { animation-play-state: paused; }
+</style>
+</head>
+<body>
+<div class="ring"></div>
+<div class="wrap">
+  <div class="time"><span id="hm">--:--</span><span class="sec" id="s">--</span></div>
+  <div class="date" id="d"></div>
+</div>
+<script>
+const pad = n => String(n).padStart(2, '0');
+function tick() {
+  const now = new Date();
+  document.getElementById('hm').textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById('s').textContent = pad(now.getSeconds());
+  document.getElementById('d').textContent = now.toLocaleDateString(undefined,
+    {weekday: 'long', day: 'numeric', month: 'long'});
+}
+tick();
+setInterval(tick, 1000);
+addEventListener('devban:pause', () => document.body.classList.add('paused'));
+addEventListener('devban:play', () => document.body.classList.remove('paused'));
+</script>
+</body>
+</html>

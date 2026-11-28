@@ -20,8 +20,9 @@ function findGjs() {
 }
 
 export class RendererProcess {
-    constructor({extensionDir, monitors, log, onExit}) {
+    constructor({extensionDir, monitors, env = {}, log, onExit}) {
         this._extensionDir = extensionDir;
+        this._env = env;
         this._monitors = monitors;
         this._log = log;
         this._onExit = onExit;
@@ -55,6 +56,8 @@ export class RendererProcess {
         launcher.set_cwd(this._extensionDir);
         // Never let the renderer inherit an X11-only backend choice on Wayland.
         launcher.unsetenv('GDK_BACKEND');
+        for (const [key, value] of Object.entries(this._env))
+            launcher.setenv(key, value, true);
 
         this._proc = null;
         if (isWayland()) {
@@ -70,6 +73,7 @@ export class RendererProcess {
 
         this._stdin = this._proc.get_stdin_pipe();
         this._stopping = false;
+        this.startedAt = Date.now();
         const proc = this._proc;
         proc.wait_async(null, (p, res) => {
             try {

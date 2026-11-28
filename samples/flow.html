@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  Devban sample: "Ink flow". A generative flow field drawn with canvas 2D.
+  Use it from Devban's settings (mode: HTML page), or open it in a browser.
+
+  Devban tells the page when to rest: it sets window.devbanPaused and fires
+  "devban:pause" / "devban:play" events. Respecting them keeps CPU use at zero
+  while the wallpaper is hidden behind maximized windows.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ink flow</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #07080c; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const palette = ['#2de2c5', '#5b6cff', '#c86bff', '#f2f4ff'];
+let w, h, particles, t = 0, running = !window.devbanPaused;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  w = canvas.width = innerWidth * dpr;
+  h = canvas.height = innerHeight * dpr;
+  ctx.fillStyle = '#07080c';
+  ctx.fillRect(0, 0, w, h);
+  particles = Array.from({length: Math.round((w * h) / 9000)}, spawn);
+}
+
+function spawn() {
+  return {
+    x: Math.random() * w,
+    y: Math.random() * h,
+    life: 200 + Math.random() * 400,
+    color: palette[(Math.random() * palette.length) | 0],
+  };
+}
+
+// Smooth pseudo-noise: a few layered sines are plenty for a flow field.
+function angle(x, y) {
+  const s = 0.0016;
+  return Math.sin(x * s + t * 0.0004) * 1.7 +
+         Math.cos(y * s * 1.3 - t * 0.0003) * 1.9 +
+         Math.sin((x + y) * s * 0.6 + t * 0.0002) * 1.2;
+}
+
+function frame() {
+  if (!running) return;
+  t += 16;
+  ctx.fillStyle = 'rgba(7, 8, 12, 0.03)';   // slow fade leaves silky trails
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineWidth = 1.4 * (window.devicePixelRatio || 1);
+  for (const p of particles) {
+    const a = angle(p.x, p.y);
+    const nx = p.x + Math.cos(a) * 2.2;
+    const ny = p.y + Math.sin(a) * 2.2;
+    ctx.strokeStyle = p.color;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+    ctx.lineTo(nx, ny);
+    ctx.stroke();
+    p.x = nx; p.y = ny;
+    if (--p.life < 0 || nx < 0 || ny < 0 || nx > w || ny > h) Object.assign(p, spawn());
+  }
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(frame);
+}
+
+addEventListener('resize', resize);
+addEventListener('devban:pause', () => { running = false; });
+addEventListener('devban:play', () => { if (!running) { running = true; requestAnimationFrame(frame); } });
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -22,6 +22,9 @@ import {Indicator} from './lib/indicator.js';
 const TITLE_RE = /^devban-renderer-(\d+)$/;
 const RESTART_KEYS = new Set(['mode', 'video-path', 'web-uri', 'fit', 'scene-style', 'fps']);
 const MAX_CRASHES = 4;
+// A renderer that dies this soon after starting in web mode most likely hit
+// WebKit's sandbox failing to start (e.g. AppArmor blocking bubblewrap).
+const EARLY_EXIT_MS = 15 * 1000;
 const CRASH_WINDOW_MS = 60 * 1000;
 
 export default class DevbanExtension extends Extension {
@@ -35,6 +38,7 @@ export default class DevbanExtension extends Extension {
         this._crashes = [];
         this._restartId = 0;
         this._renderer = null;
+        this._webNoSandbox = false;
 
         this._hook = new BackgroundHook(actor => this._attachLayer(actor));
         this._hook.enable();
@@ -92,9 +96,13 @@ export default class DevbanExtension extends Extension {
 
     _startRenderer() {
         const monitors = Main.layoutManager.monitors.map(m => ({width: m.width, height: m.height}));
+        const env = {};
+        if (this._webNoSandbox)
+            env.DEVBAN_WEB_NO_SANDBOX = '1';
         this._renderer = new RendererProcess({
             extensionDir: this.path,
             monitors,
+            env,
             log: msg => this._log(msg),
             onExit: status => this._onRendererExit(status),
         });
@@ -130,6 +138,14 @@ export default class DevbanExtension extends Extension {
 
     _onRendererExit(status) {
         console.warn(`[devban] renderer exited with status ${status}`);
+        const early = Date.now() - (this._renderer?.startedAt ?? 0) < EARLY_EXIT_MS;
+        if (early && !this._webNoSandbox && this._settings.get_string('mode') === 'web') {
+            console.warn('[devban] web renderer crashed on start; retrying without the WebKit sandbox (local files only)');
+            this._webNoSandbox = true;
+            this._renderer = null;
+            this._scheduleRestart(200);
+            return;
+        }
         const now = Date.now();
         this._crashes = this._crashes.filter(t => now - t < CRASH_WINDOW_MS);
         this._crashes.push(now);
@@ -149,6 +165,8 @@ export default class DevbanExtension extends Extension {
             this._debug = this._settings.get_boolean('debug');
         else if (key === 'show-indicator')
             this._syncIndicator();
+        if (key === 'mode' || key === 'web-uri')
+            this._webNoSandbox = false;
         if (RESTART_KEYS.has(key))
             this._scheduleRestart(400);
     }

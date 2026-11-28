@@ -28,7 +28,7 @@ ok "files copied and settings schema compiled"
 bold "Checking what the renderer needs"
 missing=()
 command -v gjs >/dev/null || missing+=(gjs)
-has_typelib() { ls /usr/lib/*/girepository-1.0/"$1".typelib /usr/lib/girepository-1.0/"$1".typelib 2>/dev/null | grep -q .; }
+has_typelib() { compgen -G "/usr/lib/*/girepository-1.0/$1.typelib" >/dev/null || compgen -G "/usr/lib/girepository-1.0/$1.typelib" >/dev/null; }
 has_typelib Gtk-4.0 || missing+=(gir1.2-gtk-4.0)
 has_typelib Adw-1 || missing+=(gir1.2-adw-1)
 if ((${#missing[@]})); then
@@ -39,7 +39,7 @@ else
 fi
 
 # Optional extras: video playback and HTML wallpapers.
-if ls /usr/lib/*/gtk-4.0/4.0.0/media/libmedia-gstreamer.so >/dev/null 2>&1; then
+if compgen -G "/usr/lib/*/gtk-4.0/4.0.0/media/libmedia-gstreamer.so" >/dev/null; then
     ok "video playback (GTK GStreamer backend) is available"
 else
     warn "for videos install: sudo apt install libgtk-4-media-gstreamer gstreamer1.0-libav gstreamer1.0-plugins-good"
