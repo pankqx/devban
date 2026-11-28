@@ -12,6 +12,7 @@
 import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as WorkspaceAnimation from 'resource:///org/gnome/shell/ui/workspaceAnimation.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 import {RendererProcess, isWayland} from './lib/launcher.js';
@@ -42,6 +43,7 @@ export default class DevbanExtension extends Extension {
 
         this._hook = new BackgroundHook(actor => this._attachLayer(actor));
         this._hook.enable();
+        this._patchWorkspaceAnimation();
 
         const on = (obj, name, fn) => this._signals.push([obj, obj.connect(name, fn)]);
         on(global.display, 'window-created', (_d, win) => this._onWindowCreated(win));
@@ -81,10 +83,32 @@ export default class DevbanExtension extends Extension {
         this._stopRenderer();
         this._hook.disable();
         this._hook = null;
+        this._unpatchWorkspaceAnimation();
         for (const layer of [...this._layers])
             layer.destroy();
         this._layers.clear();
         this._settings = null;
+    }
+
+    // While switching workspaces GNOME Shell draws clones of every window. It
+    // already puts desktop windows into the background; make sure ours are
+    // treated that way too (on X11 they can't be real desktop windows).
+    _patchWorkspaceAnimation() {
+        const proto = WorkspaceAnimation.WorkspaceGroup?.prototype;
+        if (typeof proto?._isDesktopWindow !== 'function')
+            return;
+        const original = proto._isDesktopWindow;
+        const isRenderer = win => this._isRendererWindow(win);
+        this._origIsDesktopWindow = original;
+        proto._isDesktopWindow = function (metaWindow) {
+            return original.call(this, metaWindow) || isRenderer(metaWindow);
+        };
+    }
+
+    _unpatchWorkspaceAnimation() {
+        if (this._origIsDesktopWindow)
+            WorkspaceAnimation.WorkspaceGroup.prototype._isDesktopWindow = this._origIsDesktopWindow;
+        this._origIsDesktopWindow = null;
     }
 
     _log(msg) {
@@ -242,7 +266,7 @@ export default class DevbanExtension extends Extension {
         }
         if (win.window_type !== Meta.WindowType.DESKTOP &&
             !this._renderer?.makeDesktop(win))
-            win.make_below();
+            win.lower(); // X11: bottom of the normal windows, input passes through
         if (!win.is_on_all_workspaces())
             win.stick();
         if (global.display.focus_window === win)
