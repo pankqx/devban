@@ -16,6 +16,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gtk from 'gi://Gtk?version=4.0';
+import Cairo from 'cairo';
 import System from 'system';
 
 import {Scene} from './scene.js';
@@ -249,26 +250,53 @@ function addCss() {
         Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
 }
 
+const isX11 = () => GdkX11 && Gdk.Display.get_default() instanceof GdkX11.X11Display;
+
+// An empty input region makes every click pass straight through the window,
+// to the desktop icons and background underneath.
+function passThroughInput(surface) {
+    surface.set_input_region(new Cairo.Region());
+}
+
 function makeWindow(index, [width, height]) {
+    // On X11, mutter treats an undecorated window that exactly fills a monitor
+    // as fullscreen (which hides the top bar). One pixel short avoids that;
+    // GNOME Shell stretches the picture to the full monitor anyway.
+    if (isX11())
+        height -= 1;
     const win = new Gtk.ApplicationWindow({
         application: app,
         title: `${TITLE_PREFIX}${index}`,
         decorated: false,
-        resizable: false,
+        // Resizable so GNOME Shell can size it to exactly match the monitor.
+        resizable: true,
         default_width: width,
         default_height: height,
     });
     win.add_css_class('devban');
-    win.set_child(content.makeWidget());
+    const child = content.makeWidget();
+    // GTK keeps new windows inside the work area (the screen minus the top
+    // bar) unless the content itself needs more room. A wallpaper needs the
+    // whole monitor, so ask for exactly that as a minimum.
+    child.set_size_request(width, height);
+    win.set_child(child);
     // On X11 GTK 4 can still mark the window as not belonging in taskbars,
     // alt-tab or the overview. On Wayland the shell does this for us.
     win.connect('realize', () => {
         const surface = win.get_surface();
+        passThroughInput(surface);
+        surface.connect('layout', () => passThroughInput(surface));
         if (GdkX11 && surface instanceof GdkX11.X11Surface) {
             surface.set_skip_taskbar_hint(true);
             surface.set_skip_pager_hint(true);
         }
     });
+    if (debug) {
+        // Should never fire: clicks are meant to fall through to the desktop.
+        const click = new Gtk.GestureClick();
+        click.connect('pressed', () => log(`window ${index} received a click`));
+        win.add_controller(click);
+    }
     win.present();
     dlog(`window ${index} ${width}x${height}`);
     return win;
