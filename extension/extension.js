@@ -140,8 +140,11 @@ export default class DevbanExtension extends Extension {
     }
 
     _stopRenderer() {
-        for (const [win, id] of this._pending)
-            win.disconnect(id);
+        for (const [win, id] of this._pending) {
+            try {
+                win.disconnect(id);
+            } catch {}
+        }
         this._pending.clear();
         for (const index of [...this._windows.keys()])
             this._forgetWindow(index);
@@ -224,6 +227,7 @@ export default class DevbanExtension extends Extension {
             }
         });
         this._pending.set(win, id);
+        win.connect('unmanaged', () => this._pending.delete(win));
     }
 
     _tryAdopt(win) {
