@@ -1,0 +1,6 @@
+{
+  "uuid": "devban-test@local",
+  "name": "Devban test harness",
+  "description": "Development only: evaluates /tmp/devban-cmd.js inside GNOME Shell and writes the result to /tmp/devban-out.txt.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"]
+}

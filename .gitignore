@@ -1,0 +1,6 @@
+*.zip
+build/
+schemas/gschemas.compiled
+*.compiled
+/tmp/
+.vscode/
