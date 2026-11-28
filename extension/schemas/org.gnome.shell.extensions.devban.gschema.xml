@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <enum id="org.gnome.shell.extensions.devban.Mode">
+    <value nick="scene" value="0"/>
+    <value nick="video" value="1"/>
+    <value nick="web" value="2"/>
+  </enum>
+  <enum id="org.gnome.shell.extensions.devban.Fit">
+    <value nick="cover" value="0"/>
+    <value nick="contain" value="1"/>
+    <value nick="fill" value="2"/>
+  </enum>
+
+  <schema id="org.gnome.shell.extensions.devban" path="/org/gnome/shell/extensions/devban/">
+    <key name="mode" enum="org.gnome.shell.extensions.devban.Mode">
+      <default>'scene'</default>
+      <summary>What to draw</summary>
+      <description>scene = built-in animated scene, video = a video file, web = an HTML page or URL (needs WebKitGTK 6.0).</description>
+    </key>
+    <key name="video-path" type="s">
+      <default>''</default>
+      <summary>Video file</summary>
+    </key>
+    <key name="web-uri" type="s">
+      <default>''</default>
+      <summary>HTML file or URL</summary>
+    </key>
+    <key name="fit" enum="org.gnome.shell.extensions.devban.Fit">
+      <default>'cover'</default>
+      <summary>How the video fits the screen</summary>
+    </key>
+    <key name="mute" type="b">
+      <default>true</default>
+      <summary>Mute audio</summary>
+    </key>
+    <key name="volume" type="d">
+      <range min="0" max="1"/>
+      <default>0.5</default>
+      <summary>Volume when not muted</summary>
+    </key>
+    <key name="scene-style" type="s">
+      <default>'aurora'</default>
+      <summary>Built-in scene: aurora, ember or tide</summary>
+    </key>
+    <key name="fps" type="i">
+      <range min="5" max="60"/>
+      <default>30</default>
+      <summary>Frame rate limit for scenes and web pages</summary>
+    </key>
+    <key name="pause-when-covered" type="b">
+      <default>true</default>
+      <summary>Pause when a maximized or fullscreen window covers every monitor</summary>
+    </key>
+    <key name="pause-on-battery" type="b">
+      <default>false</default>
+      <summary>Pause while running on battery</summary>
+    </key>
+    <key name="paused" type="b">
+      <default>false</default>
+      <summary>Paused by hand</summary>
+    </key>
+    <key name="show-indicator" type="b">
+      <default>true</default>
+      <summary>Show the top bar menu</summary>
+    </key>
+    <key name="debug" type="b">
+      <default>false</default>
+      <summary>Write debug messages to the journal</summary>
+    </key>
+  </schema>
+</schemalist>

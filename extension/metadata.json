@@ -1,0 +1,10 @@
+{
+  "uuid": "devban@pankqx.github.io",
+  "name": "Devban",
+  "description": "Live wallpapers for GNOME: play a video, an animated scene or an HTML page behind your desktop. Pauses itself when a window covers the screen.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "url": "https://github.com/pankqx/devban",
+  "settings-schema": "org.gnome.shell.extensions.devban",
+  "gettext-domain": "devban",
+  "version-name": "1.0"
+}
